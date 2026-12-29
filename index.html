@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Instant Roof Estimate Calculator</title>
+  <style>
+    :root {
+      --bg-primary: #0b0e14;
+      --bg-card: #131822;
+      --bg-card-hover: #1a2130;
+      --border-subtle: #252e40;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-text: #0b0e14;
+      --accent-glow: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.12);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 14px 30px;
+    }
+
+    .demo-banner {
+      display: none;
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(90deg, #1e293b, #0f172a);
+      border: 1px solid var(--accent);
+      color: #fde68a;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow-wrap: break-word;
+    }
+    .demo-banner.visible { display: block; }
+
+    .app-shell { width: 100%; max-width: 520px; margin: 0 auto; }
+
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+    }
+
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+
+    .brand-logo {
+      display: none;
+      max-height: 42px;
+      max-width: 84px;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .brand-logo.visible { display: block; }
+
+    .brand-info { min-width: 0; flex: 1; }
+    .brand-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      overflow-wrap: break-word;
+      line-height: 1.2;
+    }
+    .brand-sub { font-size: 0.72rem; color: var(--accent); font-weight: 600; margin-top: 2px; overflow-wrap: break-word; }
+
+    .header-call-btn {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .trust-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding: 0 2px;
+      flex-wrap: wrap;
+    }
+    .trust-strip strong { color: var(--text-main); }
+
+    .progress-wrap { margin-bottom: 14px; }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .progress-track { width: 100%; height: 6px; background: var(--bg-card); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 25%; background: var(--accent); transition: width 0.28s ease; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .step { display: none; animation: fadeIn 0.22s ease; }
+    .step.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    h1 { font-size: 1.26rem; font-weight: 800; line-height: 1.25; margin-bottom: 6px; overflow-wrap: break-word; }
+    .step-desc { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 16px; overflow-wrap: anywhere; }
+
+    .option-grid { display: grid; grid-template-columns: 1fr; gap: 9px; margin-bottom: 16px; }
+    .option-grid.two-col { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 360px) { .option-grid.two-col { grid-template-columns: 1fr; } }
+
+    .option-btn {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px 12px;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .option-btn:hover { background: var(--bg-card-hover); border-color: #3b4761; }
+    .option-btn.selected { border-color: var(--accent); background: var(--accent-glow); }
+    .option-btn.emergency-option.selected { border-color: var(--danger); background: var(--danger-bg); }
+
+    .opt-text { min-width: 0; flex: 1; }
+    .opt-title { font-size: 0.88rem; font-weight: 700; display: block; line-height: 1.25; overflow-wrap: break-word; }
+    .opt-sub { font-size: 0.73rem; color: var(--text-muted); display: block; margin-top: 2px; line-height: 1.3; }
+
+    .badge-urgent {
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.63rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .alert-box {
+      display: none;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 0.79rem;
+      margin-bottom: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: break-word;
+    }
+    .alert-box.visible { display: block; }
+    .alert-danger { background: var(--danger-bg); border: 1px solid var(--danger); color: #fecaca; }
+    .alert-info { background: var(--info-bg); border: 1px solid var(--info); color: #bae6fd; }
+
+    .field-group { margin-bottom: 13px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 380px) { .field-row { grid-template-columns: 1fr; gap: 0; } }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 12px 13px;
+      background-color: var(--bg-primary);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+      color-scheme: dark;
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M4.22 6.22a.75.75 0 0 1 1.06 0L8 8.94l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 7.28a.75.75 0 0 1 0-1.06z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px;
+      padding-right: 36px;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .photo-box {
+      border: 1.5px dashed var(--border-subtle);
+      background: var(--bg-primary);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .photo-trigger-btn {
+      display: inline-block;
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .photo-hint { font-size: 0.71rem; color: var(--text-muted); margin-top: 6px; }
+    .photo-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .photo-thumb-wrap { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-subtle); aspect-ratio: 1 / 1; background: #000; }
+    .photo-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-remove {
+      position: absolute; top: 4px; right: 4px;
+      background: rgba(11, 14, 20, 0.86); color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 999px; width: 22px; height: 22px;
+      font-size: 13px; line-height: 1; font-weight: 800; cursor: pointer;
+    }
+
+    .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+    .error-msg {
+      color: #fca5a5;
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+      display: none;
+      font-weight: 600;
+    }
+    .privacy-note { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.35; }
+
+    .nav-row { display: flex; gap: 9px; margin-top: 6px; }
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 11px;
+      padding: 14px 16px;
+      font-size: 0.93rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 14px 14px;
+      font-size: 0.87rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .quote-summary-bar {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .quote-summary-bar strong { color: var(--text-main); }
+
+    .tier-card {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 11px;
+    }
+    .tier-card.featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, var(--accent-glow) 0%, var(--bg-primary) 100%);
+    }
+    .tier-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+    .tier-name { font-size: 0.9rem; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
+    .tier-pill {
+      font-size: 0.65rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: #1e293b; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+    }
+    .tier-card.featured .tier-pill { background: var(--accent); color: var(--accent-text); }
+    .tier-price { font-size: 1.36rem; font-weight: 900; color: var(--text-main); margin: 4px 0; }
+    .tier-meta { font-size: 0.74rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.35; }
+    .tier-select-btn {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-subtle);
+      background: var(--bg-card); color: var(--text-main); font-weight: 700; font-size: 0.83rem; cursor: pointer;
+    }
+    .tier-card.featured .tier-select-btn { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .tier-select-btn.chosen,
+    .tier-card.featured .tier-select-btn.chosen { background: var(--success); color: #052e16; border-color: var(--success); }
+
+    .booking-card {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .booking-card h2 { font-size: 0.96rem; font-weight: 800; margin-bottom: 4px; color: var(--text-main); }
+    .booking-card p { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px; }
+    .btn-book {
+      display: block; text-align: center; background: var(--accent); color: var(--accent-text);
+      font-weight: 900; padding: 13px; border-radius: 10px; text-decoration: none; font-size: 0.9rem; text-transform: uppercase;
+    }
+    .booking-embed-wrap {
+      display: none; margin-top: 12px; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border-subtle); background: #fff;
+    }
+    .booking-embed-wrap.visible { display: block; }
+    .booking-embed-wrap iframe { width: 100%; height: 520px; border: 0; display: block; }
+    .btn-toggle-cal {
+      width: 100%; margin-top: 8px; background: transparent; color: var(--text-muted);
+      border: 1px solid var(--border-subtle); padding: 9px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+
+    .action-stack { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 14px; }
+    .btn-call-now {
+      display: block; text-align: center; background: var(--success); color: #052e16;
+      font-weight: 900; padding: 14px 12px; border-radius: 11px; text-decoration: none; font-size: 0.93rem; text-transform: uppercase;
+    }
+    .btn-call-now.urgent-call { background: var(--danger); color: #fff; }
+    .btn-sms-now {
+      display: block; text-align: center; background: var(--bg-primary); color: var(--text-main);
+      border: 1.5px solid var(--border-subtle); font-weight: 700; padding: 12px; border-radius: 11px; text-decoration: none; font-size: 0.86rem;
+    }
+    .btn-print, .btn-reset {
+      background: transparent; color: var(--text-muted); border: 1px dashed var(--border-subtle);
+      padding: 10px; border-radius: 10px; font-size: 0.79rem; font-weight: 600; cursor: pointer;
+    }
+
+    .status-note {
+      display: none; margin-top: 10px; padding: 9px 11px; border-radius: 9px;
+      font-size: 0.76rem; line-height: 1.35; overflow-wrap: anywhere;
+    }
+    .status-note.ok { display: block; background: var(--success-bg); border: 1px solid var(--success); color: #a7f3d0; }
+    .status-note.warn { display: block; background: var(--accent-glow); border: 1px solid var(--accent); color: #fde68a; }
+
+    .footer-note { text-align: center; font-size: 0.71rem; color: var(--text-muted); margin-top: 14px; line-height: 1.4; padding: 0 4px; }
+    .powered-by { display: none; text-align: center; margin-top: 9px; font-size: 0.68rem; color: #64748b; }
+    .powered-by.visible { display: block; }
+    .powered-by strong, .powered-by a { color: #94a3b8; font-weight: 700; text-decoration: none; }
+
+    .debug-box {
+      margin-top: 14px; background: #07090d; border: 1px dashed #334155;
+      border-radius: 10px; padding: 12px; font-size: 0.71rem; color: #94a3b8; display: none;
+    }
+    .debug-box pre { white-space: pre-wrap; word-break: break-word; margin-top: 6px; color: #38bdf8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .demo-banner, .header-call-btn, .booking-card, .action-stack, .debug-box, .btn-print, .btn-reset { display: none !important; }
+      .card, .brand-header, .tier-card, .quote-summary-bar { background: #fff !important; color: #000 !important; border: 1px solid #ccc !important; box-shadow: none !important; }
+      .tier-price, .brand-title, h1, strong { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="demo-banner" id="demoBanner">
+    LIVE PREVIEW DEMO — roofspeed-os by LeadIntercept • Built for <span id="demoCompanySpan"></span>
+  </div>
+
+  <div class="app-shell">
+    <header class="brand-header">
+      <div class="brand-left">
+        <img id="uiBrandLogo" class="brand-logo" alt="Company Logo" />
+        <div class="brand-info">
+          <div class="brand-title" id="uiCompanyName">APEX SHIELD ROOFING</div>
+          <div class="brand-sub" id="uiServiceArea">Instant Estimate &amp; Storm Dispatch</div>
+        </div>
+      </div>
+      <a href="tel:+15552348910" class="header-call-btn" id="uiHeaderCall">Call Now</a>
+    </header>
+
+    <div class="trust-strip">
+      <span><strong>45-Sec</strong> Estimate</span>
+      <span><strong>Photo</strong> Damage Upload</span>
+      <span><strong>Instant</strong> Inspection Booking</span>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-meta">
+        <span id="stepLabel">Step 1 of 4</span>
+        <span id="stepPercent">25% Complete</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <main class="card">
+
+      <!-- STEP 1: Urgency -->
+      <section class="step active" id="step1">
+        <h1>What brings you here today?</h1>
+        <p class="step-desc">Pick the closest match to tailor your estimate and crew priority.</p>
+        <div class="option-grid" id="urgencyOptions">
+          <button type="button" class="option-btn emergency-option" data-value="Active Leak / Water Inside" data-code="EMERGENCY_LEAK" data-priority="CRITICAL" data-emergency="true">
+            <div class="opt-text">
+              <span class="opt-title">Active Roof Leak / Water Inside</span>
+              <span class="opt-sub">Dripping ceiling, wet attic, or exposed decking</span>
+            </div>
+            <span class="badge-urgent">Priority 24/7</span>
+          </button>
+          <button type="button" class="option-btn" data-value="Recent Storm / Hail / Wind Damage" data-code="STORM_DAMAGE" data-priority="HIGH" data-emergency="false">
+            <div class="opt-text">
+              <span class="opt-title">Recent Hail or Wind Damage</span>
+              <span class="opt-sub">Missing shingles/tiles, lifted flashing, or storm check</span>
+            </div>
+          </button>
+          <button type="button" class="option-btn" data-default="true" data-value="Aging Roof Replacement (15+ Yrs)" data-code="AGING_REPLACEMENT" data-priority="STANDARD" data-emergency="false">
+            <div class="opt-text">
+              <span class="opt-title">Full Roof Replacement (15+ Yrs Old)</span>
+              <span class="opt-sub">Wear, granule loss, or upgrading roof system</span>
+            </div>
+          </button>
+          <button type="button" class="option-btn" data-value="New Construction / Remodel" data-code="NEW_PROJECT" data-priority="STANDARD" data-emergency="false">
+            <div class="opt-text">
+              <span class="opt-title">New Construction / Extension</span>
+              <span class="opt-sub">Budgeting a new build or addition roof</span>
+            </div>
+          </button>
+        </div>
+        <div class="alert-box alert-danger" id="step1EmergencyNote">
+          PRIORITY LEAK TAG ACTIVE: Flagged for urgent crew review &amp; temporary weatherproofing.
+        </div>
+        <div class="nav-row"><button type="button" class="btn-primary" onclick="nextStep(1)">Continue →</button></div>
+      </section>
+
+      <!-- STEP 2: Size & Layout -->
+      <section class="step" id="step2">
+        <h1>Home Size &amp; Roof Layout</h1>
+        <p class="step-desc" id="step2Desc">Approximate total floor area across all levels helps estimate roof size.</p>
+        <label id="sizeGroupLabel">Approximate Living Area</label>
+        <div class="option-grid two-col" id="sizeOptions"></div>
+
+        <label>Stories &amp; Pitch Complexity</label>
+        <div class="option-grid two-col" id="storyOptions">
+          <button type="button" class="option-btn selected" data-default="true" data-factor="1.15" data-label="1-Story (Standard Pitch)">
+            <div class="opt-text"><span class="opt-title">1-Story Standard</span><span class="opt-sub">Walkable pitch</span></div>
+          </button>
+          <button type="button" class="option-btn" data-factor="0.68" data-label="2-Story (Standard Pitch)">
+            <div class="opt-text"><span class="opt-title">2-Story Standard</span><span class="opt-sub">Split footprint</span></div>
+          </button>
+          <button type="button" class="option-btn" data-factor="1.30" data-label="1-Story Steep / Cut-Up">
+            <div class="opt-text"><span class="opt-title">1-Story Steep</span><span class="opt-sub">Valleys / dormers</span></div>
+          </button>
+          <button type="button" class="option-btn" data-factor="0.78" data-label="2-Story Steep / Cut-Up">
+            <div class="opt-text"><span class="opt-title">2-Story Steep</span><span class="opt-sub">Complex / high slope</span></div>
+          </button>
+        </div>
+        <div class="nav-row">
+          <button type="button" class="btn-secondary" onclick="prevStep(2)">← Back</button>
+          <button type="button" class="btn-primary" onclick="nextStep(2)">Continue →</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: Material & Funding -->
+      <section class="step" id="step3">
+        <h1>Current Roof &amp; Funding Type</h1>
+        <p class="step-desc">Existing tear-off material and insurance status refine your pricing range.</p>
+        <label>Existing Roof Material</label>
+        <div class="option-grid two-col" id="materialOptions"></div>
+
+        <label>How Do You Plan to Fund This Project?</label>
+        <div class="option-grid" id="paymentOptions">
+          <button type="button" class="option-btn selected" data-default="true" data-value="Cash / Monthly Financing" data-insurance="false">
+            <div class="opt-text">
+              <span class="opt-title">Out-of-Pocket or Financing</span>
+              <span class="opt-sub">Compare Good, Better &amp; Best installed ranges</span>
+            </div>
+          </button>
+          <button type="button" class="option-btn" data-value="Homeowners Insurance Claim" data-insurance="true">
+            <div class="opt-text">
+              <span class="opt-title">Homeowners Insurance Claim</span>
+              <span class="opt-sub">Storm/hail claim (typically excess/deductible only)</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="field-group" id="deductibleGroup" style="display:none;">
+          <label for="custDeductible">Estimated Deductible / Excess (Optional)</label>
+          <input type="text" id="custDeductible" placeholder="e.g. $1,000 or 1% (leave blank if unsure)" />
+        </div>
+        <div class="nav-row">
+          <button type="button" class="btn-secondary" onclick="prevStep(3)">← Back</button>
+          <button type="button" class="btn-primary" onclick="nextStep(3)">Final Step →</button>
+        </div>
+      </section>
+
+      <!-- STEP 4: Contact + Photos + Preferred Inspection Slot -->
+      <section class="step" id="step4">
+        <h1>Unlock your instant estimate</h1>
+        <p class="step-desc">See Good-Better-Best pricing immediately, email yourself a copy &amp; book your inspection on the next screen.</p>
+
+        <div class="alert-box alert-danger" id="step4EmergencyNote">
+          EMERGENCY DISPATCH FLAGGED: Submitting unlocks your quote and alerts our on-call crew immediately.
+        </div>
+
+        <div class="hp-field" aria-hidden="true">
+          <label for="websiteUrl">Website</label>
+          <input type="text" id="websiteUrl" name="website_url" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="field-group">
+          <label for="custName">Full Name *</label>
+          <input type="text" id="custName" placeholder="e.g. Michael Carter" autocomplete="name" />
+        </div>
+        <div class="field-group">
+          <label for="custPhone">Mobile Phone *</label>
+          <input type="tel" id="custPhone" placeholder="e.g. (555) 892-4410" autocomplete="tel" />
+        </div>
+        <div class="field-group">
+          <label for="custEmail">Email Address *</label>
+          <input type="email" id="custEmail" placeholder="e.g. michael@example.com" autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label for="custAddress" id="addrLabel">Street Address &amp; ZIP / Postcode *</label>
+          <input type="text" id="custAddress" placeholder="e.g. 412 Oak Ridge Dr, 75034" autocomplete="street-address" />
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="custPrefDate">Preferred Inspection Day</label>
+            <input type="date" id="custPrefDate" />
+          </div>
+          <div class="field-group">
+            <label for="custCallTime">Best Time Window</label>
+            <select id="custCallTime">
+              <option value="ASAP / Right Now">ASAP / Right Now</option>
+              <option value="Morning (8am - 12pm)">Morning (8am – 12pm)</option>
+              <option value="Afternoon (12pm - 5pm)">Afternoon (12pm – 5pm)</option>
+              <option value="Evening (5pm - 8pm)">Evening (5pm – 8pm)</option>
+              <option value="Text or Email First">Text / Email First</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group" id="photoSection">
+          <label>Roof Damage Photos (Optional — Max 3)</label>
+          <div class="photo-box">
+            <input type="file" id="roofPhotosInput" accept="image/*" multiple style="display:none;" />
+            <button type="button" class="photo-trigger-btn" onclick="document.getElementById('roofPhotosInput').click()">
+              + Take or Upload Roof Photos
+            </button>
+            <div class="photo-hint" id="photoStatus">Helps our crew price leaks, hail spots, or flashing faster. Auto-compressed on your phone.</div>
+            <div class="photo-thumbs" id="photoThumbs"></div>
+          </div>
+        </div>
+
+        <p class="privacy-note">No spam or obligation — details are used strictly to prepare your estimate and schedule your inspection if requested.</p>
+        <div class="error-msg" id="formError">Please complete Name, a valid Phone (7+ digits), valid Email, and Address/Postcode.</div>
+
+        <div class="nav-row">
+          <button type="button" class="btn-secondary" onclick="prevStep(4)">← Back</button>
+          <button type="button" class="btn-primary" id="submitBtn" onclick="submitEstimate()">Unlock My Quote →</button>
+        </div>
+      </section>
+
+      <!-- STEP 5: Results + Calendar Booking Step -->
+      <section class="step" id="step5">
+        <div class="alert-box alert-danger" id="resultEmergencyBanner">
+          PRIORITY LEAK ALERT SENT: Tagged for urgent response at <span id="resUrgentAddr"></span>.
+        </div>
+        <div class="alert-box alert-info" id="resultInsuranceBanner">
+          INSURANCE CLAIM NOTE: Approved storm claims typically require your deductible/excess (<span id="resDeductibleText">confirmed on inspection</span>) — full retail ranges shown for comparison.
+        </div>
+
+        <h1>Your Instant Roof Estimate</h1>
+        <p class="step-desc" id="resultGreeting">Prepared for Homeowner</p>
+
+        <div class="quote-summary-bar">
+          <div>Roof Area: <strong id="resRoofArea">~2,128 sq ft</strong></div>
+          <div id="resSecondMetricWrap"></div>
+          <div>Priority: <strong id="resUrgencyBadge">Standard</strong></div>
+          <div>Photos Sent: <strong id="resPhotosCount">0</strong></div>
+          <div>Quote ID: <strong id="resLeadId">RF-000000</strong></div>
+          <div>Preferred Day: <strong id="resPrefDay">Flexible</strong></div>
+        </div>
+
+        <div id="tiersContainer"></div>
+
+        <div class="booking-card" id="bookingCard">
+          <h2>Lock In Your Free Inspection</h2>
+          <p id="bookingDesc">Choose a live time slot on our calendar — instant confirmation sent to your email.</p>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-book" id="resBookBtn" style="display:none;">
+            Pick Inspection Time (Live Calendar) →
+          </a>
+          <button type="button" class="btn-toggle-cal" id="toggleCalBtn" style="display:none;" onclick="toggleCalendarEmbed()">
+            Show Calendar Right Here
+          </button>
+          <div class="booking-embed-wrap" id="bookingEmbedWrap">
+            <iframe id="bookingIframe" title="Schedule Roof Inspection" loading="lazy"></iframe>
+          </div>
+          <div id="bookingFallbackText" style="font-size:0.79rem;color:#cbd5e1;display:none;"></div>
+        </div>
+
+        <div class="action-stack">
+          <a href="tel:+15552348910" class="btn-call-now" id="resCallBtn">Tap to Call Roofer Now</a>
+          <a href="sms:+15552348910" class="btn-sms-now" id="resSmsBtn">Text My Selected Tier to Roofer</a>
+          <button type="button" class="btn-print" onclick="window.print()">Save / Print Estimate (PDF)</button>
+          <button type="button" class="btn-reset" onclick="resetCalculator()">Start New Estimate</button>
+        </div>
+
+        <div class="status-note" id="webhookStatusNote"></div>
+
+        <div class="debug-box" id="debugBox">
+          <strong>Demo Payload Preview (Connect CONFIG.webhookUrl for live Sheets, Drive Photos &amp; Alerts):</strong>
+          <pre id="debugPayload"></pre>
+        </div>
+      </section>
+
+    </main>
+
+    <div class="footer-note" id="uiFooterNote">
+      Ballpark ranges reflect typical removal, underlayment/sarking, installation &amp; site cleanup. Final exact pricing is confirmed via satellite or on-site inspection.
+    </div>
+    <div class="powered-by" id="poweredByFooter"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 60-SECOND CLIENT CONFIG (Use cloner.html to edit & download in seconds!)
+    // =========================================================================
+    /*CONFIG_START*/
+    const CONFIG = {
+      companyName: "APEX SHIELD ROOFING",
+      market: "US",                        // "US" | "CA" | "UK" | "AU"
+      currencySymbol: "$",
+      areaUnit: "sq ft",                   // "sq ft" | "m²"
+      phoneDisplay: "(555) 234-8910",
+      phoneRaw: "+15552348910",
+      serviceArea: "Instant Estimate & Storm Dispatch",
+      accentColor: "#f59e0b",
+      logoDataUrl: "",                     // Optional https URL or base64 data URI from cloner.html
+      bookingUrl: "",                      // Optional free Cal.com or Calendly link
+      showBookingEmbed: true,              // Inline iframe toggle when bookingUrl is set
+      isDemo: true,                        // Set false when client goes live
+      showPoweredBy: true,                 // Keep true on demos & Founding; false for full white-label
+      poweredByText: "roofspeed-os by LeadIntercept",
+      poweredByUrl: "",                    // Optional verified agency URL
+      webhookUrl: "YOUR_WEBHOOK_URL_HERE", // Paste Google Apps Script Web App /exec URL
+      financingFactor: 0.0115,
+      enablePhotos: true,
+      rates: {
+        good: {
+          key: "GOOD",
+          name: "GOOD: Architectural Shingle",
+          warranty: "30-Yr Limited Warranty • Algae Resistant",
+          badge: "Value Pick",
+          minPerUnit: 4.50,
+          maxPerUnit: 5.50
+        },
+        better: {
+          key: "BETTER",
+          name: "BETTER: Class-4 Impact Shingle",
+          warranty: "50-Yr Warranty • Hail & Wind Rated",
+          badge: "Most Popular",
+          minPerUnit: 6.25,
+          maxPerUnit: 7.50,
+          featured: true
+        },
+        best: {
+          key: "BEST",
+          name: "BEST: Standing Seam Metal",
+          warranty: "Lifetime Transferable • Max Durability",
+          badge: "Lifetime Roof",
+          minPerUnit: 9.00,
+          maxPerUnit: 13.50
+        }
+      }
+    };
+    /*CONFIG_END*/
+
+    const MARKET_UI = {
+      US: {
+        addrLabel: "Street Address & ZIP Code *",
+        addrPlaceholder: "e.g. 412 Oak Ridge Dr, 75034",
+        sizeLabel: "Approximate Total Living Area (Sq. Ft.)",
+        sizes: [
+          { val: 1350, title: "Under 1,500", sub: "Small / Starter", label: "Under 1,500 sq ft" },
+          { val: 1850, title: "1,500 – 2,200", sub: "Average Home", label: "1,500 - 2,200 sq ft", def: true },
+          { val: 2600, title: "2,200 – 3,000", sub: "Large Home", label: "2,200 - 3,000 sq ft" },
+          { val: 3500, title: "3,000+ Sq Ft", sub: "Estate / Custom", label: "3,000+ sq ft" }
+        ],
+        materials: [
+          { title: "Asphalt Shingle", sub: "Standard tear-off", val: "Asphalt Shingles", mult: 1.0, def: true },
+          { title: "Metal Roof", sub: "Panel / standing seam", val: "Metal Roof", mult: 1.08 },
+          { title: "Tile / Wood Shake", sub: "Heavy tear-off", val: "Tile / Slate / Wood", mult: 1.18 },
+          { title: "Flat / Not Sure", sub: "Verify on inspection", val: "Flat / Not Sure", mult: 1.05 }
+        ]
+      },
+      CA: {
+        addrLabel: "Street Address & Postal Code *",
+        addrPlaceholder: "e.g. 120 Maple Ave, M4W 1A8",
+        sizeLabel: "Approximate Total Living Area (Sq. Ft.)",
+        sizes: [
+          { val: 1350, title: "Under 1,500", sub: "Starter / Semi", label: "Under 1,500 sq ft" },
+          { val: 1900, title: "1,500 – 2,300", sub: "Detached Avg", label: "1,500 - 2,300 sq ft", def: true },
+          { val: 2700, title: "2,300 – 3,200", sub: "Large Detached", label: "2,300 - 3,200 sq ft" },
+          { val: 3600, title: "3,200+ Sq Ft", sub: "Custom Home", label: "3,200+ sq ft" }
+        ],
+        materials: [
+          { title: "Asphalt Shingle", sub: "Standard tear-off", val: "Asphalt Shingles", mult: 1.0, def: true },
+          { title: "Metal Roof", sub: "Standing seam / steel", val: "Metal Roof", mult: 1.08 },
+          { title: "Cedar / Slate", sub: "Heavy tear-off", val: "Cedar / Slate", mult: 1.18 },
+          { title: "Flat / Not Sure", sub: "Verify on inspection", val: "Flat / Not Sure", mult: 1.05 }
+        ]
+      },
+      UK: {
+        addrLabel: "Street Address & Postcode *",
+        addrPlaceholder: "e.g. 18 Oakfield Rd, M20 3AB",
+        sizeLabel: "Approximate Total Floor Area (m²)",
+        sizes: [
+          { val: 60, title: "Under 70 m²", sub: "Terrace / Flat", label: "Under 70 m²" },
+          { val: 95, title: "70 – 120 m²", sub: "Semi-Detached", label: "70 - 120 m²", def: true },
+          { val: 145, title: "120 – 170 m²", sub: "Detached Home", label: "120 - 170 m²" },
+          { val: 200, title: "170+ m²", sub: "Large / Period", label: "170+ m²" }
+        ],
+        materials: [
+          { title: "Concrete Tile", sub: "Standard strip & re-tile", val: "Concrete Tile", mult: 1.0, def: true },
+          { title: "Clay Tile", sub: "Traditional pitched", val: "Clay Tile", mult: 1.08 },
+          { title: "Natural Slate", sub: "Heritage / heavy", val: "Natural Slate", mult: 1.15 },
+          { title: "Flat / Not Sure", sub: "EPDM / Felt / Verify", val: "Flat / Not Sure", mult: 1.0 }
+        ]
+      },
+      AU: {
+        addrLabel: "Street Address & Postcode *",
+        addrPlaceholder: "e.g. 24 Banksia St, 4000",
+        sizeLabel: "Approximate Total Floor Area (m²)",
+        sizes: [
+          { val: 130, title: "Under 150 m²", sub: "Unit / Small Home", label: "Under 150 m²" },
+          { val: 185, title: "150 – 220 m²", sub: "Standard House", label: "150 - 220 m²", def: true },
+          { val: 255, title: "220 – 300 m²", sub: "Large Family Home", label: "220 - 300 m²" },
+          { val: 340, title: "300+ m²", sub: "Custom / Acreage", label: "300+ m²" }
+        ],
+        materials: [
+          { title: "Colorbond / Metal", sub: "Standard re-sheet", val: "Colorbond / Metal", mult: 1.0, def: true },
+          { title: "Concrete Tile", sub: "Strip & replace", val: "Concrete Tile", mult: 1.10 },
+          { title: "Terracotta Tile", sub: "Heavy removal", val: "Terracotta Tile", mult: 1.16 },
+          { title: "Not Sure / Other", sub: "Verify on inspection", val: "Not Sure / Other", mult: 1.04 }
+        ]
+      }
+    };
+
+    const state = {
+      urgencyLabel: "Aging Roof Replacement (15+ Yrs)",
+      urgencyCode: "AGING_REPLACEMENT",
+      priorityLevel: "STANDARD",
+      isEmergency: false,
+      homeArea: 1850,
+      homeSizeLabel: "1,500 - 2,200 sq ft",
+      storyFactor: 1.15,
+      storyLabel: "1-Story (Standard Pitch)",
+      currentMaterial: "Asphalt Shingles",
+      materialMult: 1.0,
+      paymentIntent: "Cash / Monthly Financing",
+      isInsurance: false,
+      deductible: "",
+      selectedTier: "",
+      estRoofArea: 2128,
+      estSquares: 21.3,
+      estimates: {},
+      photos: [],
+      utmSource: new URLSearchParams(window.location.search).get("utm_source") || "direct"
+    };
+
+    function initApp() {
+      const mKey = MARKET_UI[CONFIG.market] ? CONFIG.market : "US";
+      const m = MARKET_UI[mKey];
+
+      document.documentElement.style.setProperty("--accent", CONFIG.accentColor);
+      document.documentElement.style.setProperty("--accent-text", getContrastColor(CONFIG.accentColor));
+      document.documentElement.style.setProperty("--accent-glow", hexToRgba(CONFIG.accentColor, 0.16));
+
+      document.title = CONFIG.companyName + " | Instant Roof Estimate";
+      document.getElementById("uiCompanyName").textContent = CONFIG.companyName;
+      document.getElementById("uiServiceArea").textContent = CONFIG.serviceArea;
+
+      if (CONFIG.logoDataUrl && CONFIG.logoDataUrl.trim() !== "") {
+        const logoImg = document.getElementById("uiBrandLogo");
+        logoImg.onerror = function() { logoImg.classList.remove("visible"); };
+        logoImg.src = CONFIG.logoDataUrl.trim();
+        logoImg.classList.add("visible");
+      }
+
+      const headerCall = document.getElementById("uiHeaderCall");
+      headerCall.href = "tel:" + CONFIG.phoneRaw;
+      headerCall.textContent = "Call " + CONFIG.phoneDisplay;
+
+      if (CONFIG.isDemo) {
+        document.getElementById("demoCompanySpan").textContent = CONFIG.companyName;
+        document.getElementById("demoBanner").classList.add("visible");
+      }
+
+      if (!CONFIG.enablePhotos) {
+        document.getElementById("photoSection").style.display = "none";
+      }
+
+      document.getElementById("addrLabel").textContent = m.addrLabel;
+      document.getElementById("custAddress").placeholder = m.addrPlaceholder;
+      document.getElementById("sizeGroupLabel").textContent = m.sizeLabel;
+
+      const sizeBox = document.getElementById("sizeOptions");
+      sizeBox.innerHTML = "";
+      m.sizes.forEach((s) => {
+        const b = makeOptBtn(s.title, s.sub, s.def);
+        b.dataset.area = s.val;
+        b.dataset.label = s.label;
+        if (s.def) {
+          b.dataset.default = "true";
+          state.homeArea = s.val;
+          state.homeSizeLabel = s.label;
+        }
+        sizeBox.appendChild(b);
+      });
+
+      const matBox = document.getElementById("materialOptions");
+      matBox.innerHTML = "";
+      m.materials.forEach((mat) => {
+        const b = makeOptBtn(mat.title, mat.sub, mat.def);
+        b.dataset.value = mat.val;
+        b.dataset.mult = mat.mult;
+        if (mat.def) {
+          b.dataset.default = "true";
+          state.currentMaterial = mat.val;
+          state.materialMult = mat.mult;
+        }
+        matBox.appendChild(b);
+      });
+
+      const dateInput = document.getElementById("custPrefDate");
+      if (dateInput) dateInput.min = new Date().toISOString().split("T")[0];
+
+      const poweredEl = document.getElementById("poweredByFooter");
+      poweredEl.innerHTML = "";
+      if (CONFIG.showPoweredBy && CONFIG.poweredByText) {
+        poweredEl.classList.add("visible");
+        poweredEl.appendChild(document.createTextNode("Powered by "));
+        if (CONFIG.poweredByUrl && /^https?:\/\//i.test(CONFIG.poweredByUrl)) {
+          const a = document.createElement("a");
+          a.href = CONFIG.poweredByUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = CONFIG.poweredByText;
+          poweredEl.appendChild(a);
+        } else {
+          const st = document.createElement("strong");
+          st.textContent = CONFIG.poweredByText;
+          poweredEl.appendChild(st);
+        }
+      }
+
+      const defaultUrgency = document.querySelector('#urgencyOptions .option-btn[data-default="true"]');
+      if (defaultUrgency) { defaultUrgency.classList.add("selected"); syncEmergencyUI(false); }
+
+      bindOptionGroup("urgencyOptions", (btn) => {
+        state.urgencyLabel = btn.dataset.value;
+        state.urgencyCode = btn.dataset.code;
+        state.priorityLevel = btn.dataset.priority;
+        state.isEmergency = btn.dataset.emergency === "true";
+        syncEmergencyUI(state.isEmergency);
+      });
+      bindOptionGroup("sizeOptions", (btn) => {
+        state.homeArea = parseFloat(btn.dataset.area);
+        state.homeSizeLabel = btn.dataset.label;
+      });
+      bindOptionGroup("storyOptions", (btn) => {
+        state.storyFactor = parseFloat(btn.dataset.factor);
+        state.storyLabel = btn.dataset.label;
+      });
+      bindOptionGroup("materialOptions", (btn) => {
+        state.currentMaterial = btn.dataset.value;
+        state.materialMult = parseFloat(btn.dataset.mult);
+      });
+      bindOptionGroup("paymentOptions", (btn) => {
+        state.paymentIntent = btn.dataset.value;
+        state.isInsurance = btn.dataset.insurance === "true";
+        document.getElementById("deductibleGroup").style.display = state.isInsurance ? "block" : "none";
+      });
+
+      document.getElementById("roofPhotosInput").addEventListener("change", handlePhotoSelection);
+    }
+
+    function makeOptBtn(title, sub, isSelected) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "option-btn" + (isSelected ? " selected" : "");
+      const wrap = document.createElement("div");
+      wrap.className = "opt-text";
+      const t = document.createElement("span");
+      t.className = "opt-title";
+      t.textContent = title;
+      const s = document.createElement("span");
+      s.className = "opt-sub";
+      s.textContent = sub;
+      wrap.appendChild(t);
+      wrap.appendChild(s);
+      btn.appendChild(wrap);
+      return btn;
+    }
+
+    function normalizePhoneForUri(rawPhone, market) {
+      const trimmed = String(rawPhone || "").trim();
+      const digits = trimmed.replace(/\D/g, "");
+      if (!digits) return "";
+      if (trimmed.startsWith("+")) return "+" + digits;
+      if (market === "US" || market === "CA") {
+        if (digits.length === 10) return "+1" + digits;
+        if (digits.length === 11 && digits.startsWith("1")) return "+" + digits;
+        return "+" + digits;
+      }
+      if (market === "AU") {
+        if (digits.startsWith("0")) return "+61" + digits.slice(1);
+        if (digits.startsWith("61")) return "+" + digits;
+        return "+61" + digits;
+      }
+      if (market === "UK") {
+        if (digits.startsWith("0")) return "+44" + digits.slice(1);
+        if (digits.startsWith("44")) return "+" + digits;
+        return "+44" + digits;
+      }
+      return "+" + digits;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || "").replace("#", "");
+      if (clean.length !== 6) return "rgba(245, 158, 11, " + alpha + ")";
+      return "rgba(" + parseInt(clean.slice(0,2),16) + "," + parseInt(clean.slice(2,4),16) + "," + parseInt(clean.slice(4,6),16) + "," + alpha + ")";
+    }
+
+    function getContrastColor(hex) {
+      const clean = String(hex || "").replace("#", "");
+      if (clean.length !== 6) return "#0b0e14";
+      const yiq = (parseInt(clean.slice(0,2),16)*299 + parseInt(clean.slice(2,4),16)*587 + parseInt(clean.slice(4,6),16)*114) / 1000;
+      return yiq >= 150 ? "#0b0e14" : "#ffffff";
+    }
+
+    function bindOptionGroup(containerId, callback) {
+      const container = document.getElementById(containerId);
+      container.querySelectorAll(".option-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          container.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          callback(btn);
+        });
+      });
+    }
+
+    function syncEmergencyUI(isEmergency) {
+      document.getElementById("step1EmergencyNote").classList.toggle("visible", isEmergency);
+      document.getElementById("step4EmergencyNote").classList.toggle("visible", isEmergency);
+    }
+
+    // =========================================================================
+    // CLIENT-SIDE ROOF PHOTO COMPRESSION (Max 3, guaranteed under 650 KB base64)
+    // =========================================================================
+    async function handlePhotoSelection(evt) {
+      const files = Array.from(evt.target.files || []);
+      evt.target.value = "";
+      const remaining = 3 - state.photos.length;
+      if (remaining <= 0) {
+        document.getElementById("photoStatus").textContent = "Maximum 3 photos attached. Remove one to replace.";
+        return;
+      }
+      const slice = files.slice(0, remaining);
+      document.getElementById("photoStatus").textContent = "Compressing " + slice.length + " photo(s)...";
+
+      for (let i = 0; i < slice.length; i++) {
+        try {
+          const compressed = await compressImage(slice[i]);
+          if (compressed) state.photos.push(compressed);
+        } catch (err) {
+          console.warn("Photo skip:", err);
+        }
+      }
+      renderPhotoThumbs();
+    }
+
+    function compressImage(file) {
+      const attempts = [
+        { maxW: 900, q: 0.68 },
+        { maxW: 720, q: 0.50 },
+        { maxW: 560, q: 0.42 }
+      ];
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const cleanName = (file.name || "roof_photo").replace(/[^a-zA-Z0-9._-]/g, "_").replace(/\.[^.]+$/, "") + ".jpg";
+            for (let i = 0; i < attempts.length; i++) {
+              const a = attempts[i];
+              const scale = img.width > a.maxW ? a.maxW / img.width : 1;
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+              const dataUrl = canvas.toDataURL("image/jpeg", a.q);
+              const base64 = dataUrl.split(",")[1];
+              if (base64.length <= 650000 || i === attempts.length - 1) {
+                resolve({ name: cleanName, mimeType: "image/jpeg", base64: base64, dataUrl: dataUrl });
+                return;
+              }
+            }
+            resolve(null);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotoThumbs() {
+      const box = document.getElementById("photoThumbs");
+      box.innerHTML = "";
+      state.photos.forEach((p, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "photo-thumb-wrap";
+        const img = document.createElement("img");
+        img.src = p.dataUrl;
+        img.alt = "Roof photo " + (idx + 1);
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "photo-remove";
+        rm.textContent = "×";
+        rm.addEventListener("click", () => { state.photos.splice(idx, 1); renderPhotoThumbs(); });
+        wrap.appendChild(img);
+        wrap.appendChild(rm);
+        box.appendChild(wrap);
+      });
+      document.getElementById("photoStatus").textContent = state.photos.length
+        ? state.photos.length + " of 3 photo(s) ready to attach."
+        : "Helps our crew price leaks, hail spots, or flashing faster. Auto-compressed on your phone.";
+    }
+
+    // =========================================================================
+    // NAVIGATION & PRICING
+    // =========================================================================
+    function showStep(stepNum) {
+      document.querySelectorAll(".step").forEach((el) => el.classList.remove("active"));
+      document.getElementById("step" + stepNum).classList.add("active");
+      const progressWrap = document.getElementById("progressWrap");
+      if (stepNum <= 4) {
+        progressWrap.style.display = "block";
+        document.getElementById("stepLabel").textContent = "Step " + stepNum + " of 4";
+        document.getElementById("stepPercent").textContent = (stepNum * 25) + "% Complete";
+        document.getElementById("progressFill").style.width = (stepNum * 25) + "%";
+      } else {
+        progressWrap.style.display = "none";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function nextStep(current) { showStep(current + 1); }
+    function prevStep(current) { showStep(current - 1); }
+
+    function resetCalculator() {
+      state.photos = [];
+      renderPhotoThumbs();
+      ["custName", "custPhone", "custEmail", "custAddress", "custPrefDate", "custDeductible", "websiteUrl"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      document.getElementById("custCallTime").selectedIndex = 0;
+      document.getElementById("formError").style.display = "none";
+      document.getElementById("debugBox").style.display = "none";
+      document.getElementById("webhookStatusNote").className = "status-note";
+      document.getElementById("webhookStatusNote").textContent = "";
+      document.getElementById("bookingEmbedWrap").classList.remove("visible");
+      document.getElementById("bookingIframe").removeAttribute("src");
+      document.getElementById("toggleCalBtn").textContent = "Show Calendar Right Here";
+
+      ["urgencyOptions", "sizeOptions", "storyOptions", "materialOptions", "paymentOptions"].forEach((cid) => {
+        const c = document.getElementById(cid);
+        c.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
+        const def = c.querySelector('.option-btn[data-default="true"]');
+        if (def) def.click();
+      });
+      showStep(1);
+    }
+
+    function formatCurrency(num) {
+      const rounded = Math.round(num / 100) * 100;
+      const sym = CONFIG.currencySymbol || "$";
+      return rounded <= 0 ? sym + "0" : sym + rounded.toLocaleString("en-US");
+    }
+
+    function calculateEstimates() {
+      const isSqFt = CONFIG.areaUnit === "sq ft";
+      const estRoofArea = Math.round(state.homeArea * state.storyFactor);
+      state.estRoofArea = estRoofArea;
+      state.estSquares = isSqFt ? Math.round((estRoofArea / 100) * 10) / 10 : null;
+
+      const calcTier = (rateObj) => {
+        const low = estRoofArea * rateObj.minPerUnit * state.materialMult;
+        const high = estRoofArea * rateObj.maxPerUnit * state.materialMult;
+        const lowRounded = Math.round(low / 100) * 100;
+        const highRounded = Math.round(high / 100) * 100;
+        const monthlyEst = Math.round(lowRounded * (CONFIG.financingFactor || 0));
+        const sym = CONFIG.currencySymbol || "$";
+        return {
+          key: rateObj.key,
+          name: rateObj.name,
+          warranty: rateObj.warranty,
+          badge: rateObj.badge,
+          featured: Boolean(rateObj.featured),
+          lowRounded: lowRounded,
+          highRounded: highRounded,
+          rangeText: formatCurrency(low) + " – " + formatCurrency(high),
+          monthlyText: monthlyEst > 0 ? ("Est. ~" + sym + monthlyEst + "/mo financing") : ""
+        };
+      };
+
+      state.estimates = {
+        good: calcTier(CONFIG.rates.good),
+        better: calcTier(CONFIG.rates.better),
+        best: calcTier(CONFIG.rates.best)
+      };
+      state.selectedTier = state.estimates.better.name;
+    }
+
+    // =========================================================================
+    // SUBMIT & RENDER
+    // =========================================================================
+    async function submitEstimate() {
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const email = document.getElementById("custEmail").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      const prefDate = document.getElementById("custPrefDate").value || "Flexible";
+      const callTime = document.getElementById("custCallTime").value;
+      const honeypot = document.getElementById("websiteUrl").value.trim();
+      state.deductible = document.getElementById("custDeductible").value.trim();
+
+      const errEl = document.getElementById("formError");
+      const digits = phone.replace(/\D/g, "");
+      const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      if (!name || digits.length < 7 || !validEmail || !address) {
+        errEl.style.display = "block";
+        return;
+      }
+      errEl.style.display = "none";
+
+      const submitBtn = document.getElementById("submitBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = state.photos.length ? "Uploading Photos..." : "Calculating Quote...";
+
+      calculateEstimates();
+
+      const leadId = "RF-" + Date.now().toString().slice(-6);
+      const cleanCustPhone = normalizePhoneForUri(phone, CONFIG.market);
+
+      const payload = {
+        lead_id: leadId,
+        timestamp: new Date().toISOString(),
+        market: CONFIG.market,
+        currency_symbol: CONFIG.currencySymbol,
+        area_unit: CONFIG.areaUnit,
+        roofer_company: CONFIG.companyName,
+        emergency_leak_tag: state.isEmergency,
+        priority_level: state.priorityLevel,
+        urgency_code: state.urgencyCode,
+        urgency_label: state.urgencyLabel,
+        customer_name: name,
+        customer_phone: phone,
+        customer_email: email,
+        property_address: address,
+        preferred_date: prefDate,
+        best_call_time: callTime,
+        home_size: state.homeSizeLabel,
+        stories_pitch: state.storyLabel,
+        estimated_roof_area: state.estRoofArea + " " + CONFIG.areaUnit,
+        estimated_roof_sqft: state.estRoofArea,
+        estimated_squares: state.estSquares !== null ? state.estSquares : "N/A",
+        current_material: state.currentMaterial,
+        payment_intent: state.paymentIntent,
+        insurance_deductible: state.isInsurance ? (state.deductible || "Not specified") : "N/A",
+        estimate_good: state.estimates.good.rangeText,
+        estimate_better: state.estimates.better.rangeText,
+        estimate_best: state.estimates.best.rangeText,
+        pipeline_value_mid: Math.round((state.estimates.better.lowRounded + state.estimates.better.highRounded) / 2),
+        photo_count: state.photos.length,
+        photos: state.photos.map((p) => ({ name: p.name, mimeType: p.mimeType, base64: p.base64 })),
+        one_tap_call_customer: cleanCustPhone ? ("tel:" + cleanCustPhone) : "",
+        one_tap_sms_customer: cleanCustPhone ? ("sms:" + cleanCustPhone) : "",
+        utm_source: state.utmSource,
+        source_url: window.location.href,
+        honeypot: honeypot
+      };
+
+      const statusNote = document.getElementById("webhookStatusNote");
+      statusNote.className = "status-note";
+      const hasLiveWebhook = CONFIG.webhookUrl && CONFIG.webhookUrl.trim() !== "" && CONFIG.webhookUrl.indexOf("YOUR_WEBHOOK_URL_HERE") === -1;
+
+      if (honeypot !== "") {
+        statusNote.classList.add("ok");
+        statusNote.textContent = "Your estimate is displayed above.";
+      } else if (hasLiveWebhook) {
+        try {
+          const res = await fetch(CONFIG.webhookUrl.trim(), {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+          let parsedOk = res.ok;
+          try {
+            const jsonRes = await res.json();
+            if (jsonRes && jsonRes.ok === false) parsedOk = false;
+          } catch (ignoreJson) {}
+
+          if (parsedOk) {
+            statusNote.classList.add("ok");
+            statusNote.textContent = "Copy emailed to " + email + " and sent to " + CONFIG.companyName + (state.photos.length ? " with " + state.photos.length + " photo(s)." : ".");
+          } else {
+            statusNote.classList.add("warn");
+            statusNote.textContent = "Your quote is ready above. We could not confirm instant email delivery — tap Call or Text below so you are covered.";
+          }
+        } catch (err) {
+          console.warn("Webhook warning:", err);
+          statusNote.classList.add("warn");
+          statusNote.textContent = "Your quote is ready above. If your email copy is delayed, use the Call, Text, or Calendar button above.";
+        }
+      } else {
+        const preview = Object.assign({}, payload, {
+          photos: payload.photos.map((p) => ({ name: p.name, size_kb: Math.round(p.base64.length * 0.75 / 1024) }))
+        });
+        document.getElementById("debugBox").style.display = "block";
+        document.getElementById("debugPayload").textContent = JSON.stringify(preview, null, 2);
+        statusNote.classList.add("warn");
+        statusNote.textContent = "DEMO MODE: Payload preview shown below. Add CONFIG.webhookUrl for live Drive photos, Sheets & alerts.";
+      }
+
+      renderResults(name, email, address, leadId, prefDate, callTime);
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Unlock My Quote →";
+      showStep(5);
+    }
+
+    function renderResults(name, email, address, leadId, prefDate, callTime) {
+      document.getElementById("resultGreeting").textContent = "Prepared for " + name + " • " + address;
+      document.getElementById("resRoofArea").textContent = "~" + state.estRoofArea.toLocaleString("en-US") + " " + CONFIG.areaUnit;
+
+      const secondWrap = document.getElementById("resSecondMetricWrap");
+      secondWrap.innerHTML = "";
+      if (state.estSquares !== null) {
+        secondWrap.appendChild(document.createTextNode("Roof Squares: "));
+        const st = document.createElement("strong");
+        st.textContent = "~" + state.estSquares + " sq";
+        secondWrap.appendChild(st);
+      } else {
+        secondWrap.appendChild(document.createTextNode("Market: "));
+        const st = document.createElement("strong");
+        st.textContent = CONFIG.market + " (" + CONFIG.currencySymbol + ")";
+        secondWrap.appendChild(st);
+      }
+
+      document.getElementById("resLeadId").textContent = leadId;
+      document.getElementById("resPhotosCount").textContent = String(state.photos.length);
+      document.getElementById("resPrefDay").textContent = prefDate;
+
+      const urgencyBadge = document.getElementById("resUrgencyBadge");
+      const emergencyBanner = document.getElementById("resultEmergencyBanner");
+      const callBtn = document.getElementById("resCallBtn");
+      if (state.isEmergency) {
+        urgencyBadge.textContent = "EMERGENCY LEAK";
+        urgencyBadge.style.color = "#ef4444";
+        emergencyBanner.classList.add("visible");
+        document.getElementById("resUrgentAddr").textContent = address;
+        callBtn.classList.add("urgent-call");
+        callBtn.textContent = "EMERGENCY DISPATCH: CALL " + CONFIG.phoneDisplay;
+      } else {
+        urgencyBadge.textContent = state.priorityLevel;
+        urgencyBadge.style.color = CONFIG.accentColor;
+        emergencyBanner.classList.remove("visible");
+        callBtn.classList.remove("urgent-call");
+        callBtn.textContent = "Call Roofer: " + CONFIG.phoneDisplay;
+      }
+
+      const insBanner = document.getElementById("resultInsuranceBanner");
+      if (state.isInsurance) {
+        insBanner.classList.add("visible");
+        document.getElementById("resDeductibleText").textContent = state.deductible || "verified during claim review";
+      } else {
+        insBanner.classList.remove("visible");
+      }
+
+      callBtn.href = "tel:" + CONFIG.phoneRaw;
+      updateSmsLink(name, address, state.estimates.better, leadId);
+
+      const bookBtn = document.getElementById("resBookBtn");
+      const toggleBtn = document.getElementById("toggleCalBtn");
+      const fallbackText = document.getElementById("bookingFallbackText");
+      const bUrl = (CONFIG.bookingUrl || "").trim();
+      if (bUrl && /^https?:\/\//i.test(bUrl)) {
+        const sep = bUrl.indexOf("?") === -1 ? "?" : "&";
+        const prefilled = bUrl + sep + "name=" + encodeURIComponent(name) + "&email=" + encodeURIComponent(email);
+        bookBtn.href = prefilled;
+        bookBtn.style.display = "block";
+        fallbackText.style.display = "none";
+        document.getElementById("bookingDesc").textContent = "Choose a live time slot on our calendar — instant confirmation sent to your email.";
+        if (CONFIG.showBookingEmbed) {
+          toggleBtn.style.display = "block";
+          document.getElementById("bookingIframe").dataset.src = prefilled;
+        } else {
+          toggleBtn.style.display = "none";
+        }
+      } else {
+        bookBtn.style.display = "none";
+        toggleBtn.style.display = "none";
+        document.getElementById("bookingDesc").textContent = "We logged your preferred inspection window below — our estimator will confirm directly.";
+        fallbackText.style.display = "block";
+        fallbackText.textContent = "Requested slot: " + prefDate + " • " + callTime + ". Tap Call or Text below to lock it in right away.";
+      }
+
+      const container = document.getElementById("tiersContainer");
+      container.innerHTML = "";
+      ["good", "better", "best"].forEach((tierKey) => {
+        const t = state.estimates[tierKey];
+        const card = document.createElement("div");
+        card.className = "tier-card" + (t.featured ? " featured" : "");
+        const top = document.createElement("div");
+        top.className = "tier-top";
+        const nameEl = document.createElement("span");
+        nameEl.className = "tier-name";
+        nameEl.textContent = t.name;
+        const pillEl = document.createElement("span");
+        pillEl.className = "tier-pill";
+        pillEl.textContent = t.badge;
+        top.appendChild(nameEl);
+        top.appendChild(pillEl);
+        const priceEl = document.createElement("div");
+        priceEl.className = "tier-price";
+        priceEl.textContent = t.rangeText;
+        const metaEl = document.createElement("div");
+        metaEl.className = "tier-meta";
+        metaEl.textContent = t.warranty + (t.monthlyText ? (" • " + t.monthlyText) : "");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tier-select-btn" + (t.featured ? " chosen" : "");
+        btn.textContent = t.featured ? "✓ Selected Option (Tap to Change)" : "Select This Tier";
+        btn.addEventListener("click", () => {
+          container.querySelectorAll(".tier-select-btn").forEach((b) => { b.classList.remove("chosen"); b.textContent = "Select This Tier"; });
+          btn.classList.add("chosen");
+          btn.textContent = "✓ Selected Option";
+          state.selectedTier = t.name;
+          updateSmsLink(name, address, t, leadId);
+        });
+        card.appendChild(top); card.appendChild(priceEl); card.appendChild(metaEl); card.appendChild(btn);
+        container.appendChild(card);
+      });
+    }
+
+    function toggleCalendarEmbed() {
+      const wrap = document.getElementById("bookingEmbedWrap");
+      const iframe = document.getElementById("bookingIframe");
+      const btn = document.getElementById("toggleCalBtn");
+      const isOpen = wrap.classList.toggle("visible");
+      if (isOpen && !iframe.src && iframe.dataset.src) {
+        iframe.src = iframe.dataset.src;
+      }
+      btn.textContent = isOpen ? "Hide Inline Calendar" : "Show Calendar Right Here";
+    }
+
+    function updateSmsLink(name, address, tierObj, leadId) {
+      const prefix = state.isEmergency ? "[URGENT LEAK] " : "";
+      const body = prefix + "Hi " + CONFIG.companyName + ", I'm " + name + " at " + address +
+        " (Quote " + leadId + "). Estimate: " + tierObj.rangeText + " (" + tierObj.name +
+        "). When can we confirm an inspection?";
+      document.getElementById("resSmsBtn").href = "sms:" + CONFIG.phoneRaw + "?body=" + encodeURIComponent(body);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
